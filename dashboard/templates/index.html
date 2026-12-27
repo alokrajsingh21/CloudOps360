@@ -1,0 +1,2059 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudOps 360 | Infrastructure Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        /* ALERT MANAGEMENT */
+
+        .alert-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .alert-summary-card h3 {
+            font-size: 13px;
+            color: #94a3b8;
+            margin-bottom: 12px;
+        }
+
+        .alert-summary-value {
+            font-size: 30px;
+            font-weight: 700;
+        }
+
+        .alert-controls {
+            margin-bottom: 20px;
+        }
+
+        #alert-search {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            background: #0f172a;
+            color: #e2e8f0;
+            font-size: 14px;
+            outline: none;
+            margin-bottom: 15px;
+            box-sizing: border-box;
+        }
+
+        #alert-search:focus {
+            border-color: #38bdf8;
+        }
+
+        .alert-filter-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .alert-filter {
+            padding: 9px 17px;
+            border: 1px solid #334155;
+            border-radius: 7px;
+            background: #1e293b;
+            color: #cbd5e1;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .alert-filter:hover {
+            border-color: #38bdf8;
+        }
+
+        .alert-filter.active {
+            background: #0369a1;
+            border-color: #38bdf8;
+            color: white;
+        }
+
+        .alert-history-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        #alert-history-status {
+            color: #94a3b8;
+            font-size: 12px;
+            margin-bottom: 15px;
+        }
+
+        .alert-row {
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            border-left: 4px solid;
+            background: #1e293b;
+        }
+
+        .alert-critical {
+            border-left-color: #ef4444;
+            background: rgba(239, 68, 68, 0.10);
+        }
+
+        .alert-warning {
+            border-left-color: #f59e0b;
+            background: rgba(245, 158, 11, 0.10);
+        }
+
+        .alert-info {
+            border-left-color: #22c55e;
+            background: rgba(34, 197, 94, 0.10);
+        }
+
+        .alert-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+
+        .alert-badge {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+        }
+
+        .alert-critical .alert-badge {
+            color: #f87171;
+        }
+
+        .alert-warning .alert-badge {
+            color: #fbbf24;
+        }
+
+        .alert-info .alert-badge {
+            color: #4ade80;
+        }
+
+        .alert-time {
+            color: #94a3b8;
+            font-size: 11px;
+        }
+
+        .alert-message {
+            color: #e2e8f0;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+        }
+
+        .alert-empty {
+            padding: 20px;
+            color: #94a3b8;
+            text-align: center;
+        }
+
+        /* DASHBOARD CONNECTION STATUS */
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+        }
+
+        .connection-status.online {
+            color: #4ade80;
+        }
+
+        .connection-status.offline {
+            color: #f87171;
+        }
+
+        .connection-status.connecting {
+            color: #fbbf24;
+        }
+
+        .live-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #22c55e;
+            display: inline-block;
+        }
+
+        .live-dot.offline {
+            background: #ef4444;
+        }
+
+        .live-dot.connecting {
+            background: #f59e0b;
+        }
+
+        .dashboard-refresh-btn {
+            padding: 10px 16px;
+            border: 1px solid #0ea5e9;
+            border-radius: 8px;
+            background: #0369a1;
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .dashboard-refresh-btn:hover {
+            background: #0284c7;
+        }
+
+        .dashboard-refresh-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .refresh-meta {
+            color: #94a3b8;
+            font-size: 11px;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 850px) {
+            .alert-summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 600px) {
+            .header-right {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .alert-summary-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .alert-filter {
+                flex: 1;
+            }
+        }
+
+        /* AWS CLOUD MONITORING */
+        .aws-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            background: #1e293b;
+        }
+        .aws-status.connected { color: #4ade80; }
+        .aws-status.disconnected { color: #f87171; }
+        .aws-status.connecting { color: #fbbf24; }
+
+        .aws-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin: 18px 0;
+        }
+        .aws-summary-card, .aws-detail-card {
+            min-width: 0;
+            padding: 20px;
+            border-radius: 10px;
+            background: #1e293b;
+        }
+        .aws-summary-card h3 {
+            color: #94a3b8;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        .aws-summary-value {
+            font-size: 30px;
+            font-weight: 700;
+            color: #e2e8f0;
+        }
+        .aws-detail-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+        }
+        .aws-detail-card h3 { margin-bottom: 14px; }
+        .aws-resource-row {
+            padding: 11px 0;
+            border-bottom: 1px solid #334155;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+        }
+        .aws-resource-meta {
+            display: block;
+            margin-top: 5px;
+            color: #94a3b8;
+            font-size: 11px;
+        }
+        .aws-muted, #aws-last-checked {
+            color: #94a3b8;
+            font-size: 13px;
+        }
+        #aws-last-checked { margin-top: 12px; }
+        .ec2-control-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .ec2-control-buttons button {
+            border: none;
+            border-radius: 6px;
+            padding: 8px 16px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            color: white;
+        }
+
+        .ec2-start-btn {
+            background: #16a34a;
+        }
+
+        .ec2-stop-btn {
+            background: #dc2626;
+        }
+
+        .ec2-control-buttons button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #ec2-operation-status {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .s3-management-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 14px 0;
+        }
+
+        .s3-management-controls input {
+            flex: 1;
+            min-width: 180px;
+            padding: 10px 12px;
+            border: 1px solid #475569;
+            border-radius: 8px;
+            background: #1e293b;
+            color: white;
+        }
+
+        .s3-management-controls button {
+            padding: 10px 14px;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+        }
+
+        #s3-operation-status {
+            margin: 10px 0;
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .s3-delete-btn {
+            margin-top: 8px;
+            padding: 7px 11px;
+            border: none;
+            border-radius: 6px;
+            background: #dc2626;
+            color: white;
+            cursor: pointer;
+        }
+
+        .s3-delete-btn:disabled,
+        .s3-management-controls button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        @media (max-width: 850px) {
+            .aws-detail-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 600px) {
+            .aws-summary-grid { grid-template-columns: 1fr; }
+        }
+
+
+    .aws-operation-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+    }
+
+    .aws-operation-header button {
+        padding: 9px 16px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+    }
+
+    .aws-operation-table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .aws-operation-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 850px;
+    }
+
+    .aws-operation-table th,
+    .aws-operation-table td {
+        padding: 12px;
+        text-align: left;
+        border-bottom: 1px solid var(--border-color, #ddd);
+        font-size: 13px;
+        vertical-align: top;
+    }
+
+    .aws-operation-table th {
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .aws-operation-status {
+        display: inline-block;
+        padding: 4px 9px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .aws-operation-success {
+        color: #166534;
+        background: #dcfce7;
+    }
+
+    .aws-operation-failed {
+        color: #991b1b;
+        background: #fee2e2;
+    }
+
+    .aws-operation-empty {
+        text-align: center !important;
+        padding: 24px !important;
+        opacity: 0.7;
+    }
+
+    </style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h2>☁ CloudOps <span>360</span></h2>
+    <p class="side-label">MAIN MENU</p>
+    <a class="active" href="/">▦ Dashboard</a>
+    <a href="#resources">◉ Resources</a>
+    <a href="#history">▥ History</a>
+    <a href="#services">⚙ Services</a>
+    <a href="#alerts">⚠ Alerts</a>
+    <a href="#reports">▤ Reports</a>
+    <a href="#aws">☁ AWS Cloud</a>
+
+    <div class="sidebar-footer">
+        Infrastructure Monitoring<br>
+        Local Environment
+    </div>
+</div>
+
+<main class="main">
+
+    <!-- HEADER -->
+    <header>
+        <div>
+            <h1>Infrastructure Overview</h1>
+            <p>Monitor your infrastructure in real time.</p>
+            <p class="refresh-meta" id="last-successful-refresh">
+                Last successful refresh: Waiting...
+            </p>
+        </div>
+
+        <div class="header-right">
+
+            <div class="connection-status connecting"
+                 id="api-connection-status">
+
+                <span class="live-dot connecting"
+                      id="api-status-dot"></span>
+
+                <span id="api-status-text">Connecting...</span>
+
+            </div>
+
+            <button
+                type="button"
+                id="refresh-dashboard-btn"
+                class="dashboard-refresh-btn">
+
+                ↻ Refresh Dashboard
+
+            </button>
+
+        </div>
+    </header>
+
+    <!-- OVERALL STATUS -->
+    <section class="overview">
+
+        <div>
+            <p class="muted">OVERALL SYSTEM STATUS</p>
+            <h2 id="overall-status">Loading...</h2>
+            <p id="last-updated">Waiting for monitoring data...</p>
+        </div>
+
+        <div class="status-icon">✓</div>
+
+    </section>
+
+    <!-- SYSTEM RESOURCES -->
+    <section id="resources">
+
+        <h2 class="section-title">System Resources</h2>
+
+        <div class="resource-grid">
+
+            <div class="card">
+                <p>CPU Usage</p>
+                <h2 id="cpu">--%</h2>
+                <div class="progress">
+                    <div id="cpu-bar"></div>
+                </div>
+                <small>Processor utilization</small>
+            </div>
+
+            <div class="card">
+                <p>Memory Usage</p>
+                <h2 id="ram">--%</h2>
+                <div class="progress">
+                    <div id="ram-bar"></div>
+                </div>
+                <small id="ram-details">RAM utilization</small>
+            </div>
+
+            <div class="card">
+                <p>Disk Usage</p>
+                <h2 id="disk">--%</h2>
+                <div class="progress">
+                    <div id="disk-bar"></div>
+                </div>
+                <small id="disk-details">Root filesystem utilization</small>
+            </div>
+
+            <div class="card">
+                <p>System Uptime</p>
+                <h2 class="uptime" id="uptime">--</h2>
+                <small id="processes">Running processes: --</small>
+            </div>
+
+        </div>
+    </section>
+
+
+    <!-- AWS CLOUD MONITORING -->
+    <section id="aws">
+        <div class="alert-history-heading">
+            <h2 class="section-title">AWS Cloud Monitoring</h2>
+            <span id="aws-connection-status" class="aws-status connecting">
+                ● Connecting...
+            </span>
+        </div>
+
+        <p class="history-subtitle">
+            LocalStack AWS simulation · Region:
+            <strong id="aws-region">Loading...</strong>
+        </p>
+
+        <div class="aws-summary-grid">
+            <div class="aws-summary-card">
+                <h3>EC2 Instances</h3>
+                <div class="aws-summary-value" id="aws-ec2-count">--</div>
+                <small class="aws-muted">Virtual servers</small>
+            </div>
+            <div class="aws-summary-card">
+                <h3>S3 Buckets</h3>
+                <div class="aws-summary-value" id="aws-s3-count">--</div>
+                <small class="aws-muted">Object storage</small>
+            </div>
+            <div class="aws-summary-card">
+                <h3>IAM Users</h3>
+                <div class="aws-summary-value" id="aws-iam-count">--</div>
+                <small class="aws-muted">Identity records</small>
+            </div>
+        </div>
+
+        <div class="aws-detail-grid">
+            <div class="aws-detail-card">
+                <h3>EC2 Instance Details</h3>
+                <div id="aws-ec2-list" class="aws-muted">Loading instances...</div>
+                <div class="ec2-control-buttons">
+    <button
+        class="ec2-start-btn"
+        id="ec2-start-btn"
+        onclick="manageEC2('start')">
+        ▶ Start
+    </button>
+
+    <button
+        class="ec2-stop-btn"
+        id="ec2-stop-btn"
+        onclick="manageEC2('stop')">
+        ■ Stop
+    </button>
+</div>
+
+<p id="ec2-operation-status">
+    EC2 controls ready.
+</p>
+            </div>
+            <div class="aws-detail-card">
+                <h3>S3 Bucket Details</h3>
+
+                <div class="s3-management-controls">
+                    <input
+                        type="text"
+                        id="s3-bucket-name"
+                        placeholder="cloudops360-demo-my-bucket"
+                        maxlength="63"
+                    >
+                    <button
+                        type="button"
+                        class="ec2-start-btn"
+                        id="s3-create-btn"
+                        onclick="createS3Bucket()">
+                        + Create Bucket
+                    </button>
+                </div>
+
+                <p id="s3-operation-status">S3 controls ready.</p>
+
+                <div id="aws-s3-list" class="aws-muted">Loading buckets...</div>
+            </div>
+            <div class="aws-detail-card">
+                <h3>IAM User Details</h3>
+
+                <div class="s3-management-controls">
+                    <input
+                        type="text"
+                        id="iam-username"
+                        placeholder="cloudops360-lab-test2"
+                        maxlength="64"
+                        autocomplete="off">
+                    <button
+                        type="button"
+                        id="iam-create-btn"
+                        onclick="createIAMUser()">
+                        + Create IAM User
+                    </button>
+                </div>
+
+                <p id="iam-operation-status">IAM controls ready.</p>
+
+                <div id="aws-iam-list" class="aws-muted">Loading users...</div>
+            </div>
+        </div>
+
+        <p id="aws-last-checked">Waiting for AWS monitoring data...</p>
+    </section>
+
+
+    <!-- AWS OPERATION HISTORY -->
+    <section id="aws-operations">
+
+        <h2 class="section-title">AWS Operation History</h2>
+
+        <p class="history-subtitle">
+            Recent AWS resource operations, including successful and failed actions.
+        </p>
+
+        <div class="card">
+            <div class="aws-operation-header">
+                <span id="aws-operations-count">Loading operation history...</span>
+                <button type="button" onclick="refreshAWSOperations()">
+                    Refresh History
+                </button>
+            </div>
+
+            <div class="aws-operation-table-wrapper">
+                <table class="aws-operation-table">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Service</th>
+                            <th>Operation</th>
+                            <th>Resource</th>
+                            <th>Status</th>
+                            <th>Message</th>
+                        </tr>
+                    </thead>
+                    <tbody id="aws-operations-list">
+                        <tr>
+                            <td colspan="6">Loading operation history...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- HISTORICAL MONITORING -->
+    <section id="history">
+
+        <h2 class="section-title">Historical Resource Monitoring</h2>
+
+        <p class="history-subtitle">
+            Resource usage trends from recorded infrastructure health checks.
+        </p>
+
+        <div class="history-grid">
+
+            <div class="card">
+                <h3>CPU Usage History</h3>
+                <div id="cpu-history" class="history-chart">
+                    Loading historical data...
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Memory Usage History</h3>
+                <div id="ram-history" class="history-chart">
+                    Loading historical data...
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Disk Usage History</h3>
+                <div id="disk-history" class="history-chart">
+                    Loading historical data...
+                </div>
+            </div>
+
+        </div>
+
+        <p id="history-updated" class="history-subtitle">
+            Waiting for historical data...
+        </p>
+
+    </section>
+
+    <!-- SERVICE AVAILABILITY -->
+    <section id="services">
+
+        <h2 class="section-title">Service Availability</h2>
+
+        <div class="service-summary card">
+
+            <div>
+                <h2 id="running-count">--</h2>
+                <small>Running</small>
+            </div>
+
+            <div>
+                <h2 id="unavailable-count">--</h2>
+                <small>Unavailable</small>
+            </div>
+
+            <div>
+                <h2 id="total-count">--</h2>
+                <small>Total Services</small>
+            </div>
+
+        </div>
+
+        <div class="card">
+            <div id="service-list" class="service-list">
+                Loading services...
+            </div>
+        </div>
+
+    </section>
+
+    <!-- RECENT ALERTS -->
+    <section id="recent-alerts">
+
+        <h2 class="section-title">Recent Alerts</h2>
+
+        <div class="card">
+            <div id="recent-alert-list">
+                Loading recent alerts...
+            </div>
+        </div>
+
+    </section>
+
+    <!-- ALERT MANAGEMENT CENTRE -->
+    <section id="alerts">
+
+        <h2 class="section-title">Alert Management Centre</h2>
+
+        <div class="alert-summary-grid">
+
+            <div class="card alert-summary-card">
+                <h3>Total Alerts</h3>
+                <div class="alert-summary-value" id="alert-total">0</div>
+            </div>
+
+            <div class="card alert-summary-card">
+                <h3>INFO</h3>
+                <div class="alert-summary-value healthy-text"
+                     id="alert-info-count">0</div>
+            </div>
+
+            <div class="card alert-summary-card">
+                <h3>WARNING</h3>
+                <div class="alert-summary-value warning-text"
+                     id="alert-warning-count">0</div>
+            </div>
+
+            <div class="card alert-summary-card">
+                <h3>CRITICAL</h3>
+                <div class="alert-summary-value critical-text"
+                     id="alert-critical-count">0</div>
+            </div>
+
+        </div>
+
+        <!-- SEARCH AND FILTER -->
+        <div class="card alert-controls">
+
+            <h3>Search & Filter Alerts</h3>
+
+            <input
+                type="text"
+                id="alert-search"
+                placeholder="Search alert messages..."
+                autocomplete="off"
+            >
+
+            <div class="alert-filter-buttons">
+
+                <button type="button"
+                        class="alert-filter active"
+                        data-filter="ALL">
+                    All
+                </button>
+
+                <button type="button"
+                        class="alert-filter"
+                        data-filter="INFO">
+                    INFO
+                </button>
+
+                <button type="button"
+                        class="alert-filter"
+                        data-filter="WARNING">
+                    WARNING
+                </button>
+
+                <button type="button"
+                        class="alert-filter"
+                        data-filter="CRITICAL">
+                    CRITICAL
+                </button>
+
+            </div>
+
+        </div>
+
+        <!-- COMPLETE ALERT HISTORY -->
+        <div class="card">
+
+            <div class="alert-history-heading">
+                <h3>Complete Alert History</h3>
+            </div>
+
+            <div id="alert-history-status">
+                Loading alert history...
+            </div>
+
+            <div id="alert-history-list">
+                Loading alerts...
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- DAILY REPORT -->
+    <section id="reports">
+
+        <h2 class="section-title">Latest Daily Report</h2>
+
+        <div class="card">
+            <pre id="report-content">Loading report...</pre>
+        </div>
+
+    </section>
+
+    <footer>
+        CloudOps 360 · Infrastructure Administration & Monitoring Platform
+    </footer>
+
+</main>
+
+<script>
+
+// ============================================
+// GLOBAL ALERT STATE
+// ============================================
+
+let allAlerts = [];
+let activeAlertFilter = "ALL";
+let refreshInProgress = false;
+
+
+// ============================================
+// CONNECTION STATUS
+// ============================================
+
+function setConnectionStatus(status, message) {
+
+    const container =
+        document.getElementById("api-connection-status");
+
+    const dot =
+        document.getElementById("api-status-dot");
+
+    const text =
+        document.getElementById("api-status-text");
+
+    container.className = "connection-status " + status;
+
+    dot.className = "live-dot " + status;
+
+    text.textContent = message;
+
+}
+
+
+// ============================================
+// UPDATE LAST SUCCESSFUL REFRESH
+// ============================================
+
+function updateLastSuccessfulRefresh() {
+
+    document.getElementById(
+        "last-successful-refresh"
+    ).textContent =
+        "Last successful refresh: " +
+        new Date().toLocaleString();
+
+}
+
+
+// ============================================
+// RESOURCE METRICS
+// ============================================
+
+function setMetric(id, barId, value) {
+
+    const number = Number(value);
+
+    document.getElementById(id).textContent =
+        number.toFixed(1) + "%";
+
+    const bar = document.getElementById(barId);
+
+    bar.style.width =
+        Math.min(100, Math.max(0, number)) + "%";
+
+    bar.className =
+        number >= 90 ? "critical" :
+        number >= 75 ? "warning" : "healthy";
+
+}
+
+
+// ============================================
+// SAFE TEXT
+// ============================================
+
+function safeText(value) {
+
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+
+}
+
+
+// ============================================
+// HISTORICAL CHART
+// ============================================
+
+function drawHistoryChart(elementId, records, metric, label) {
+
+    const container = document.getElementById(elementId);
+
+    if (!records || records.length === 0) {
+
+        container.textContent =
+            "No historical records available.";
+
+        return;
+
+    }
+
+    const width = 600;
+    const height = 190;
+    const padding = 35;
+
+    const values = records.map(item => Number(item[metric]));
+
+    const maxValue = Math.max(100, ...values);
+    const minValue = 0;
+
+    const x = index =>
+        padding + index * (width - 2 * padding) /
+        Math.max(records.length - 1, 1);
+
+    const y = value =>
+        height - padding -
+        (value - minValue) / (maxValue - minValue) *
+        (height - 2 * padding);
+
+    const points = values.map((value, index) =>
+        `${x(index)},${y(value)}`
+    ).join(" ");
+
+    const last = values[values.length - 1];
+
+    const grid = [0, 25, 50, 75, 100].map(value => `
+
+        <line x1="${padding}" y1="${y(value)}"
+              x2="${width - padding}" y2="${y(value)}"
+              stroke="#334155" stroke-dasharray="4 4"/>
+
+        <text x="${padding - 8}" y="${y(value) + 4}"
+              fill="#94a3b8" font-size="11"
+              text-anchor="end">${value}</text>
+
+    `).join("");
+
+    const circles = values.map((value, index) => `
+
+        <circle cx="${x(index)}" cy="${y(value)}" r="2.8"
+                fill="#38bdf8">
+
+            <title>
+                ${safeText(records[index].timestamp)}: ${value}%
+            </title>
+
+        </circle>
+
+    `).join("");
+
+    container.innerHTML = `
+
+        <div class="chart-value">
+
+            <strong>${last.toFixed(1)}%</strong>
+
+            <span>Latest ${safeText(label)}</span>
+
+        </div>
+
+        <svg viewBox="0 0 ${width} ${height}"
+             role="img"
+             aria-label="${safeText(label)} history chart"
+             style="width:100%;height:auto;overflow:visible">
+
+            ${grid}
+
+            <polyline points="${points}"
+                fill="none"
+                stroke="#38bdf8"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"/>
+
+            ${circles}
+
+        </svg>
+
+        <small>${records.length} historical records</small>
+
+    `;
+
+}
+
+
+// ============================================
+// REFRESH HISTORICAL DATA
+// ============================================
+
+async function refreshHistory() {
+
+    try {
+
+        const response = await fetch("/api/history");
+
+        if (!response.ok) {
+            throw new Error("Historical API unavailable");
+        }
+
+        const data = await response.json();
+
+        const records = data.records || [];
+
+        drawHistoryChart(
+            "cpu-history", records, "cpu", "CPU usage"
+        );
+
+        drawHistoryChart(
+            "ram-history", records, "ram", "Memory usage"
+        );
+
+        drawHistoryChart(
+            "disk-history", records, "disk", "Disk usage"
+        );
+
+        document.getElementById("history-updated").textContent =
+            "Historical records loaded: " + records.length +
+            " | Updated: " + new Date().toLocaleTimeString();
+
+    } catch (error) {
+
+        document.getElementById("history-updated").textContent =
+            "History error: " + error.message;
+
+    }
+
+}
+
+
+// ============================================
+// RECENT ALERTS
+// ============================================
+
+function renderRecentAlerts(alerts) {
+
+    const container =
+        document.getElementById("recent-alert-list");
+
+    if (!alerts || alerts.length === 0) {
+
+        container.innerHTML =
+            "<p>No recent alert records available.</p>";
+
+        return;
+
+    }
+
+    container.innerHTML = alerts.map(alert => {
+
+        const severity = alert.includes("| CRITICAL |")
+            ? "critical"
+            : alert.includes("| WARNING |")
+            ? "warning"
+            : "info";
+
+        const message =
+            alert.split(" | ").slice(2).join(" | ");
+
+        const timestamp =
+            alert.split(" | ")[0];
+
+        return `
+
+            <div class="alert-row alert-${severity}">
+
+                <div class="alert-header">
+
+                    <span class="alert-badge">
+                        ${severity.toUpperCase()}
+                    </span>
+
+                    <span class="alert-time">
+                        ${safeText(timestamp)}
+                    </span>
+
+                </div>
+
+                <div class="alert-message">
+                    ${safeText(message)}
+                </div>
+
+            </div>
+
+        `;
+
+    }).join("");
+
+}
+
+
+// ============================================
+// ALERT SUMMARY
+// ============================================
+
+function updateAlertSummary(counts, total) {
+
+    document.getElementById("alert-total").textContent =
+        total ?? 0;
+
+    document.getElementById("alert-info-count").textContent =
+        counts?.INFO ?? 0;
+
+    document.getElementById("alert-warning-count").textContent =
+        counts?.WARNING ?? 0;
+
+    document.getElementById("alert-critical-count").textContent =
+        counts?.CRITICAL ?? 0;
+
+}
+
+
+// ============================================
+// FILTER AND SEARCH ALERTS
+// ============================================
+
+function renderAlertHistory() {
+
+    const container =
+        document.getElementById("alert-history-list");
+
+    const search =
+        document.getElementById("alert-search")
+            .value.trim().toLowerCase();
+
+    const filteredAlerts = allAlerts.filter(alert => {
+
+        const matchesSeverity =
+            activeAlertFilter === "ALL" ||
+            alert.severity === activeAlertFilter;
+
+        const matchesSearch =
+            String(alert.message || "")
+                .toLowerCase()
+                .includes(search);
+
+        return matchesSeverity && matchesSearch;
+
+    });
+
+    document.getElementById("alert-history-status").textContent =
+        "Showing " + filteredAlerts.length +
+        " of " + allAlerts.length + " alerts";
+
+    if (filteredAlerts.length === 0) {
+
+        container.innerHTML = `
+
+            <div class="alert-empty">
+                No matching alerts found.
+            </div>
+
+        `;
+
+        return;
+
+    }
+
+    container.innerHTML = filteredAlerts.map(alert => {
+
+        const severity =
+            String(alert.severity || "INFO").toLowerCase();
+
+        return `
+
+            <div class="alert-row alert-${severity}">
+
+                <div class="alert-header">
+
+                    <span class="alert-badge">
+                        ${safeText(alert.severity)}
+                    </span>
+
+                    <span class="alert-time">
+                        ${safeText(alert.timestamp)}
+                    </span>
+
+                </div>
+
+                <div class="alert-message">
+                    ${safeText(alert.message)}
+                </div>
+
+            </div>
+
+        `;
+
+    }).join("");
+
+}
+
+
+// ============================================
+// LOAD COMPLETE ALERT HISTORY
+// ============================================
+
+async function refreshAlerts() {
+
+    const status =
+        document.getElementById("alert-history-status");
+
+    try {
+
+        const response = await fetch("/api/alerts");
+
+        if (!response.ok) {
+            throw new Error("Alert API unavailable");
+        }
+
+        const data = await response.json();
+
+        if (data.error) {
+            throw new Error(data.error);
+        }
+
+        allAlerts = Array.isArray(data.alerts)
+            ? data.alerts
+            : [];
+
+        updateAlertSummary(
+            data.counts || {},
+            data.total ?? allAlerts.length
+        );
+
+        renderAlertHistory();
+
+    } catch (error) {
+
+        status.textContent =
+            "Unable to load alert history: " + error.message;
+
+        document.getElementById("alert-history-list").innerHTML =
+            '<div class="alert-empty">Alert history is currently unavailable.</div>';
+
+    }
+
+}
+
+
+// ============================================
+// ALERT FILTER BUTTONS
+// ============================================
+
+document.querySelectorAll(".alert-filter").forEach(button => {
+
+    button.addEventListener("click", () => {
+
+        activeAlertFilter =
+            button.dataset.filter;
+
+        document.querySelectorAll(".alert-filter").forEach(item => {
+            item.classList.remove("active");
+        });
+
+        button.classList.add("active");
+
+        renderAlertHistory();
+
+    });
+
+});
+
+
+// ============================================
+// ALERT SEARCH
+// ============================================
+
+document.getElementById("alert-search")
+    .addEventListener("input", renderAlertHistory);
+
+
+// ============================================
+// REFRESH DASHBOARD
+// ============================================
+
+async function refreshDashboard() {
+
+    try {
+
+        const response = await fetch("/api/dashboard");
+
+        if (!response.ok) {
+            throw new Error("Dashboard API unavailable");
+        }
+
+        const data = await response.json();
+
+        if (data.error || !data.health || !data.services) {
+            throw new Error("Invalid dashboard response");
+        }
+
+        const health = data.health;
+        const services = data.services;
+
+        const systemStatus = health.status;
+
+        const serviceProblem = services.unavailable > 0;
+
+        const needsAttention =
+            systemStatus === "CRITICAL" || serviceProblem;
+
+        document.getElementById("overall-status").textContent =
+            needsAttention ? "ATTENTION REQUIRED" : systemStatus;
+
+        document.getElementById("overall-status").className =
+            needsAttention ? "critical-text" :
+            systemStatus === "WARNING" ? "warning-text" :
+            "healthy-text";
+
+        document.getElementById("last-updated").textContent =
+            "Last updated: " + health.timestamp;
+
+        setMetric("cpu", "cpu-bar", health.cpu_usage);
+
+        setMetric("ram", "ram-bar", health.memory_percent);
+
+        setMetric("disk", "disk-bar", health.disk_percent);
+
+        document.getElementById("ram-details").textContent =
+            health.memory_used + " GB used / " +
+            health.memory_total + " GB total";
+
+        document.getElementById("disk-details").textContent =
+            health.disk_used + " GB used / " +
+            health.disk_total + " GB total";
+
+        document.getElementById("uptime").textContent =
+            health.uptime;
+
+        document.getElementById("processes").textContent =
+            "Running processes: " + health.process_count;
+
+        document.getElementById("running-count").textContent =
+            services.running;
+
+        document.getElementById("unavailable-count").textContent =
+            services.unavailable;
+
+        document.getElementById("total-count").textContent =
+            services.total;
+
+        document.getElementById("service-list").innerHTML =
+            (services.items || []).map(service => `
+
+                <div class="service-row">
+
+                    <span>${safeText(service.service)}</span>
+
+                    <span class="${service.available ?
+                        "healthy-text" : "critical-text"}">
+
+                        ${safeText(service.status)}
+
+                    </span>
+
+                </div>
+
+            `).join("");
+
+        renderRecentAlerts(data.alerts || []);
+
+        document.getElementById("report-content").textContent =
+            data.latest_report || "No daily report available yet.";
+
+        // Connection is considered online after dashboard API succeeds.
+        setConnectionStatus("online", "API Connected");
+
+        updateLastSuccessfulRefresh();
+
+    } catch (error) {
+
+        document.getElementById("overall-status").textContent =
+            "CONNECTION ERROR";
+
+        document.getElementById("overall-status").className =
+            "critical-text";
+
+        document.getElementById("last-updated").textContent =
+            error.message;
+
+        setConnectionStatus("offline", "API Disconnected");
+
+    }
+
+}
+
+
+// ============================================
+// MANUAL REFRESH
+// ============================================
+
+async function manualRefresh() {
+
+    if (refreshInProgress) {
+        return;
+    }
+
+    refreshInProgress = true;
+
+    const button =
+        document.getElementById("refresh-dashboard-btn");
+
+    button.disabled = true;
+    button.textContent = "↻ Refreshing...";
+
+    setConnectionStatus("connecting", "Refreshing...");
+
+    try {
+
+        await Promise.all([
+            refreshDashboard(),
+            refreshHistory(),
+            refreshAlerts(),
+            refreshAWS(),
+            refreshAWSOperations()
+        ]);
+
+    } finally {
+
+        refreshInProgress = false;
+
+        button.disabled = false;
+        button.textContent = "↻ Refresh Dashboard";
+
+    }
+
+}
+
+
+// ============================================
+// MANUAL REFRESH BUTTON EVENT
+// ============================================
+
+document.getElementById("refresh-dashboard-btn")
+    .addEventListener("click", manualRefresh);
+
+
+
+// ============================================
+// AWS CLOUD MONITORING
+// ============================================
+
+let awsRefreshInProgress = false;
+
+async function refreshAWS() {
+    if (awsRefreshInProgress) return null;
+
+    awsRefreshInProgress = true;
+    const status = document.getElementById("aws-connection-status");
+
+    try {
+        status.className = "aws-status connecting";
+        status.textContent = "● Connecting...";
+
+        const response = await fetch("/api/aws");
+        const data = await response.json();
+
+        if (!response.ok || data.connection !== "Connected") {
+            throw new Error(
+                (data.errors || ["AWS connection unavailable"]).join("; ")
+            );
+        }
+
+        const ec2 = Array.isArray(data.ec2) ? data.ec2 : [];
+        const s3 = Array.isArray(data.s3) ? data.s3 : [];
+        const iam = Array.isArray(data.iam) ? data.iam : [];
+
+        document.getElementById("aws-region").textContent =
+            data.region || "Unknown";
+        document.getElementById("aws-ec2-count").textContent = ec2.length;
+        document.getElementById("aws-s3-count").textContent = s3.length;
+        document.getElementById("aws-iam-count").textContent = iam.length;
+
+        document.getElementById("aws-ec2-list").innerHTML =
+            ec2.length ? ec2.map(item => `
+                <div class="aws-resource-row">
+                    <strong>${safeText(item.instance_id)}</strong>
+
+                    <span class="aws-resource-meta">
+                        State: ${safeText(item.state)}
+                        · Type: ${safeText(item.instance_type)}
+                    </span>
+
+                    <span class="aws-resource-meta">
+                        Private IP: ${safeText(item.private_ip || "N/A")}
+                        · Public IP: ${safeText(item.public_ip || "N/A")}
+                    </span>
+
+                    <span class="aws-resource-meta">
+                        Availability Zone:
+                        ${safeText(item.availability_zone || "N/A")}
+                    </span>
+
+                    <span class="aws-resource-meta">
+                        VPC: ${safeText(item.vpc_id || "N/A")}
+                    </span>
+
+                    <span class="aws-resource-meta">
+                        Subnet: ${safeText(item.subnet_id || "N/A")}
+                    </span>
+
+                    <span class="aws-resource-meta">
+                        Launch Time: ${safeText(item.launch_time || "N/A")}
+                    </span>
+                </div>
+            `).join("") : '<p class="aws-muted">No EC2 instances found.</p>';
+
+        document.getElementById("aws-s3-list").innerHTML =
+            s3.length ? s3.map(item => `
+                <div class="aws-resource-row">
+                    <strong>${safeText(item.bucket_name)}</strong>
+                    <span class="aws-resource-meta">
+                        Created: ${safeText(item.created_at || "Unknown")}
+                    </span>
+                    <button
+                        type="button"
+                        class="s3-delete-btn"
+                        onclick="deleteS3Bucket('${safeText(item.bucket_name)}')">
+                        Delete Bucket
+                    </button>
+                </div>
+            `).join("") : '<p class="aws-muted">No S3 buckets found.</p>';
+
+        document.getElementById("aws-iam-list").innerHTML =
+            iam.length ? iam.map(item => `
+                <div class="aws-resource-row">
+                    <strong>${safeText(item.username)}</strong>
+                    <span class="aws-resource-meta">
+                        User ID: ${safeText(item.user_id)}
+                    </span>
+                    <span class="aws-resource-meta">
+                        Created: ${safeText(item.created_at || "Unknown")}
+                    </span>
+                    ${item.username.startsWith("cloudops360-lab-") ? `
+                        <button
+                            type="button"
+                            class="s3-delete-btn"
+                            onclick="deleteIAMUser('${safeText(item.username)}')">
+                            Delete User
+                        </button>
+                    ` : ""}
+                </div>
+            `).join("") : '<p class="aws-muted">No IAM users found.</p>';
+
+        status.className = "aws-status connected";
+        status.textContent = "● Connected";
+        document.getElementById("aws-last-checked").textContent =
+            "Last checked: " + (data.checked_at || "Just now");
+
+        return data;
+
+    } catch (error) {
+        status.className = "aws-status disconnected";
+        status.textContent = "● Disconnected";
+
+        document.getElementById("aws-ec2-list").textContent = error.message;
+        document.getElementById("aws-s3-list").textContent = error.message;
+        document.getElementById("aws-iam-list").textContent = error.message;
+        document.getElementById("aws-last-checked").textContent =
+            "AWS monitoring could not be refreshed.";
+
+        return null;
+
+    } finally {
+        awsRefreshInProgress = false;
+    }
+}
+// ============================================
+// EC2 START / STOP MANAGEMENT
+// ============================================
+
+async function manageEC2(operation) {
+
+    const instanceId = "i-5e34bb47a033b5099";
+
+    const startButton = document.getElementById("ec2-start-btn");
+    const stopButton = document.getElementById("ec2-stop-btn");
+    const status = document.getElementById("ec2-operation-status");
+
+    if (!["start", "stop"].includes(operation)) return;
+
+    const confirmed = confirm(
+        `Are you sure you want to ${operation} EC2 instance ${instanceId}?`
+    );
+
+    if (!confirmed) return;
+
+    startButton.disabled = true;
+    stopButton.disabled = true;
+
+    const targetState = operation === "start" ? "running" : "stopped";
+    let lastState = "unknown";
+
+    status.textContent = `Submitting EC2 ${operation} request...`;
+
+    try {
+        const response = await fetch(`/api/aws/ec2/${operation}`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({instance_id: instanceId})
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "EC2 operation failed.");
+        }
+
+        status.textContent =
+            `Request accepted. Waiting for EC2 to become ${targetState}...`;
+
+        for (let attempt = 1; attempt <= 20; attempt++) {
+            await new Promise(resolve => setTimeout(resolve, 3000));
+
+            const data = await refreshAWS();
+
+            if (data) {
+                const instance = data.ec2.find(
+                    item => item.instance_id === instanceId
+                );
+
+                if (instance) {
+                    lastState = instance.state || "unknown";
+                    status.textContent =
+                        `EC2 status: ${lastState}. Checking (${attempt}/20)...`;
+
+                    if (lastState === targetState) {
+                        status.textContent =
+                            `Success! EC2 instance is ${targetState}.`;
+                        return;
+                    }
+                } else {
+                    status.textContent =
+                        `Waiting for EC2 instance... (${attempt}/20)`;
+                }
+            }
+        }
+
+        status.textContent =
+            `Timed out waiting for ${targetState}. Last known state: ${lastState}.`;
+
+    } catch (error) {
+        status.textContent = "Error: " + error.message;
+
+    } finally {
+        startButton.disabled = false;
+        stopButton.disabled = false;
+        await refreshAWS();
+    }
+}
+
+
+// ============================================
+// S3 BUCKET MANAGEMENT
+// ============================================
+
+async function createS3Bucket() {
+    const input = document.getElementById("s3-bucket-name");
+    const button = document.getElementById("s3-create-btn");
+    const status = document.getElementById("s3-operation-status");
+    const bucketName = input.value.trim();
+
+    if (!/^cloudops360-demo-[a-z0-9][a-z0-9-]{1,40}[a-z0-9]$/.test(bucketName)) {
+        status.textContent = "Use a valid name starting with cloudops360-demo-.";
+        return;
+    }
+
+    button.disabled = true;
+    status.textContent = "Creating S3 bucket...";
+
+    try {
+        const response = await fetch("/api/aws/s3/create", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({bucket_name: bucketName})
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Bucket creation failed.");
+        }
+
+        status.textContent = result.message;
+        input.value = "";
+        await refreshAWS();
+
+    } catch (error) {
+        status.textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function deleteS3Bucket(bucketName) {
+    if (!bucketName.startsWith("cloudops360-demo-")) {
+        return;
+    }
+
+    const confirmed = confirm(
+        `Are you sure you want to delete bucket ${bucketName}?`
+    );
+
+    if (!confirmed) return;
+
+    const status = document.getElementById("s3-operation-status");
+    const buttons = document.querySelectorAll(".s3-delete-btn");
+
+    buttons.forEach(button => button.disabled = true);
+    status.textContent = "Deleting S3 bucket...";
+
+    try {
+        const response = await fetch("/api/aws/s3/delete", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({bucket_name: bucketName})
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Bucket deletion failed.");
+        }
+
+        status.textContent = result.message;
+        await refreshAWS();
+
+    } catch (error) {
+        status.textContent = error.message;
+    } finally {
+        buttons.forEach(button => button.disabled = false);
+    }
+}
+
+// ============================================
+
+// ============================================
+// IAM USER MANAGEMENT
+// ============================================
+
+async function createIAMUser() {
+    const input = document.getElementById("iam-username");
+    const button = document.getElementById("iam-create-btn");
+    const status = document.getElementById("iam-operation-status");
+
+    const username = input.value.trim();
+
+    if (!/^cloudops360-lab-[a-z0-9][a-z0-9-]{0,40}$/.test(username)) {
+        status.textContent =
+            "Use cloudops360-lab- followed by lowercase letters, numbers, or hyphens.";
+        return;
+    }
+
+    button.disabled = true;
+    status.textContent = "Creating IAM user...";
+
+    try {
+        const response = await fetch("/api/aws/iam/create", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({username})
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "IAM user creation failed.");
+        }
+
+        status.textContent = data.message;
+        input.value = "";
+        await refreshAWS();
+
+    } catch (error) {
+        status.textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
+}
+
+
+async function deleteIAMUser(username) {
+    if (!username.startsWith("cloudops360-lab-")) return;
+
+    const confirmed = confirm(
+        `Are you sure you want to delete IAM test user ${username}?`
+    );
+
+    if (!confirmed) return;
+
+    const status = document.getElementById("iam-operation-status");
+    const buttons = document.querySelectorAll(
+        '#aws-iam-list button.s3-delete-btn'
+    );
+
+    buttons.forEach(button => button.disabled = true);
+    status.textContent = "Deleting IAM user...";
+
+    try {
+        const response = await fetch("/api/aws/iam/delete", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({username})
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "IAM user deletion failed.");
+        }
+
+        status.textContent = data.message;
+        await refreshAWS();
+
+    } catch (error) {
+        status.textContent = error.message;
+    } finally {
+        buttons.forEach(button => button.disabled = false);
+    }
+}
+
+
+
+// ============================================
+// AWS OPERATION HISTORY
+// ============================================
+
+async function refreshAWSOperations() {
+
+    const count = document.getElementById("aws-operations-count");
+    const table = document.getElementById("aws-operations-list");
+
+    try {
+
+        const response = await fetch("/api/aws/operations");
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Unable to load operation history.");
+        }
+
+        const operations = Array.isArray(data.operations)
+            ? data.operations
+            : [];
+
+        count.textContent = `${operations.length} recent operation(s)`;
+
+        if (operations.length === 0) {
+            table.innerHTML = `
+                <tr>
+                    <td colspan="6" class="aws-operation-empty">
+                        No AWS operations recorded yet.
+                    </td>
+                </tr>`;
+            return;
+        }
+
+        table.innerHTML = operations.map(record => {
+
+            let timestamp = "Unknown";
+
+            if (record.timestamp) {
+                const parsed = new Date(record.timestamp);
+                if (!Number.isNaN(parsed.getTime())) {
+                    timestamp = parsed.toLocaleString();
+                }
+            }
+
+            const status = String(record.status || "UNKNOWN").toUpperCase();
+            const statusClass = status === "SUCCESS"
+                ? "aws-operation-success"
+                : status === "FAILED"
+                    ? "aws-operation-failed"
+                    : "";
+
+            return `
+                <tr>
+                    <td>${safeText(timestamp)}</td>
+                    <td>${safeText(record.service)}</td>
+                    <td>${safeText(record.operation)}</td>
+                    <td>${safeText(record.resource)}</td>
+                    <td>
+                        <span class="aws-operation-status ${statusClass}">
+                            ${safeText(status)}
+                        </span>
+                    </td>
+                    <td>${safeText(record.message)}</td>
+                </tr>`;
+        }).join("");
+
+    } catch (error) {
+
+        count.textContent = "Operation history unavailable.";
+
+        table.innerHTML = `
+            <tr>
+                <td colspan="6" class="aws-operation-empty">
+                    ${safeText(error.message)}
+                </td>
+            </tr>`;
+    }
+}
+
+
+// INITIAL LOADING
+// ============================================
+
+setConnectionStatus("connecting", "Connecting...");
+
+manualRefresh();
+
+
+// ============================================
+// AUTOMATIC REFRESH
+// ============================================
+
+setInterval(refreshDashboard, 10000);
+
+setInterval(refreshHistory, 60000);
+
+setInterval(refreshAlerts, 30000);
+setInterval(refreshAWS, 30000);
+setInterval(refreshAWSOperations, 30000);
+
+</script>
+
+</body>
+</html>

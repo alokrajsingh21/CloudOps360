@@ -1,0 +1,42 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python generated files
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+
+# Logs and generated reports
+logs/
+reports/
+*.log
+
+# Local databases and state
+*.db
+*.sqlite
+*.sqlite3
+*.tfstate
+*.tfstate.*
+
+# Backup files
+*.backup
+*.bak
+*.stage*
+
+# IDE and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local permissions practice files
+permissions-lab/
